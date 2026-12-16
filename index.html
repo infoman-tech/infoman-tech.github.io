@@ -1,13 +1,159 @@
 
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>はじめてのホームページ</title>
+    <title>裏ネットの雑談所</title>
+
+    <style>
+        body {
+            background-color: #07152E;
+            color: #E2EAFB;
+            font-family: sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px 10px;
+            border-bottom: 1px solid #263B60;
+        }
+
+        h1 {
+            color: #65A5FF;
+            font-size: 30px;
+        }
+
+        .subtitle {
+            color: #91A8CC;
+            font-size: 13px;
+        }
+
+        main {
+            max-width: 700px;
+            margin: 30px auto;
+        }
+
+        .panel {
+            background: #102344;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        input, textarea {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0 15px;
+            background: #07152E;
+            border: 1px solid #263B60;
+            border-radius: 6px;
+            color: white;
+        }
+
+        textarea {
+            height: 100px;
+            resize: vertical;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            background: #2563EB;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background: #3B82F6;
+        }
+
+        .post {
+            background: #102344;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+
+        .post-name {
+            color: #7EAFFF;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+
+        .post-content {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+    </style>
 </head>
+
 <body>
-    <h1>ハローワールド！</h1>
-    <p>私の最初のウェブページです。</p>
+
+<header>
+    <h1>裏ネットの雑談所</h1>
+    <p class="subtitle">WELCOME TO THE UNDERGROUND TALK SPACE.</p>
+    <p>登録不要・匿名自由参加</p>
+</header>
+
+<main>
+
+    <section class="panel">
+        <h2>匿名で自由に語ろう。</h2>
+
+        <input type="text" id="name" placeholder="名前（省略すると名無しさん）">
+
+        <textarea id="message" placeholder="何でも自由に書いてください..."></textarea>
+
+        <button onclick="postMessage()">投稿する</button>
+    </section>
+
+    <h2>最新の投稿</h2>
+
+    <div id="posts"></div>
+
+</main>
+
+<script>
+    function postMessage() {
+        const nameInput = document.getElementById("name");
+        const messageInput = document.getElementById("message");
+
+        const name = nameInput.value.trim() || "名無しさん";
+        const message = messageInput.value.trim();
+
+        if (message === "") {
+            alert("メッセージを入力してください！");
+            return;
+        }
+
+        const post = document.createElement("div");
+        post.className = "post";
+
+        const postName = document.createElement("div");
+        postName.className = "post-name";
+        postName.textContent = name;
+
+        const postContent = document.createElement("div");
+        postContent.className = "post-content";
+        postContent.textContent = message;
+
+        post.appendChild(postName);
+        post.appendChild(postContent);
+
+        document.getElementById("posts").prepend(post);
+
+        nameInput.value = "";
+        messageInput.value = "";
+    }
+</script>
+
 </body>
 </html>
