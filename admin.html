@@ -1,0 +1,328 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管理者ページ | 裏ネットの雑談所</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+    --bg: #07152E;
+    --panel: #102344;
+    --accent: #65A5FF;
+    --text: #E2EAFB;
+    --muted: #91A8CC;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    padding: 20px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: sans-serif;
+}
+.container {
+    max-width: 600px;
+    margin: 30px auto;
+}
+.panel {
+    background: var(--panel);
+    border: 1px solid #263B60;
+    border-radius: 14px;
+    padding: 22px;
+    margin-bottom: 20px;
+}
+h1 { color: var(--accent); font-size: 25px; }
+h2 { font-size: 19px; }
+p { color: var(--muted); }
+label {
+    display: block;
+    margin: 18px 0 7px;
+}
+input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #345078;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 16px;
+}
+input[type="color"] {
+    height: 48px;
+    padding: 4px;
+}
+button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 18px;
+    border: none;
+    border-radius: 9px;
+    background: #2563EB;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+button:hover { background: #3B82F6; }
+.secondary { background: #475569; }
+#editor { display: none; }
+#message { white-space: pre-wrap; }
+</style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>管理者ページ</h1>
+    <p>UNDERGROUND TALK SPACE / ADMIN</p>
+
+    <div class="panel" id="loginPanel">
+        <h2>管理者ログイン</h2>
+
+        <label>メールアドレス</label>
+        <input type="email" id="email" autocomplete="username">
+
+        <label>パスワード</label>
+
+<div style="display:flex; gap:8px;">
+    <input
+        type="password"
+        id="password"
+        autocomplete="current-password"
+        style="flex:1; min-width:0;"
+    >
+
+    <button
+        type="button"
+        onclick="togglePassword()"
+        style="width:auto; margin-top:0; padding:10px 15px;"
+    >
+        表示
+    </button>
+</div>
+
+        <button onclick="login()">ログイン</button>
+
+        <button
+        class="secondary"
+        onclick="sendPasswordReset()"
+        >
+    パスワードを忘れた場合
+    </button>
+    </div>
+
+    <div class="panel" id="editor">
+        <h2>サイトデザイン設定</h2>
+
+        <label>サイト名</label>
+        <input type="text" id="siteTitle">
+
+        <label>サブタイトル</label>
+        <input type="text" id="subtitle">
+
+        <label>背景色</label>
+        <input type="color" id="backgroundColor">
+
+        <label>パネル色</label>
+        <input type="color" id="panelColor">
+
+        <label>アクセントカラー</label>
+        <input type="color" id="accentColor">
+
+        <label>文字色</label>
+        <input type="color" id="textColor">
+
+        <label>補助文字色</label>
+        <input type="color" id="mutedColor">
+
+        <button onclick="saveDesign()">デザインを保存</button>
+        <button class="secondary" onclick="logout()">ログアウト</button>
+    </div>
+
+    <div class="panel">
+        <p id="message">管理者としてログインしてください。</p>
+    </div>
+
+</div>
+
+<script>
+const SUPABASE_URL = "https://opvgbyzhsomlxicfclqh.supabase.co";
+
+// ここに、index.htmlで使用している既存のPublishable Keyを入れる
+const SUPABASE_KEY = "sb_publishable_Q9SLGlC-M6fpNnpBhWuYaA_dhvztAuG";
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+const defaults = {
+    siteTitle: "裏ネットの雑談所",
+    subtitle: "UNDERGROUND TALK SPACE",
+    backgroundColor: "#07152E",
+    panelColor: "#102344",
+    accentColor: "#65A5FF",
+    textColor: "#E2EAFB",
+    mutedColor: "#91A8CC"
+};
+
+function message(text) {
+    document.getElementById("message").textContent = text;
+}
+
+async function sendPasswordReset() {
+    const email = document.getElementById("email").value.trim();
+
+    if (!email) {
+        message("メールアドレスを入力してください。");
+        return;
+    }
+
+    message("リセットメールを送信しています...");
+
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(
+        email,
+        {
+            redirectTo: "https://infoman-tech.github.io/reset-password.html"
+        }
+    );
+
+    if (error) {
+        message("送信エラー: " + error.message);
+        return;
+    }
+
+    message("リセットメールを送信しました。メールを確認してください。");
+}
+
+async function login() {
+    message("ログイン中...");
+
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+
+    const { error } = await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+    });
+
+    if (error) {
+        message("ログインエラー: " + error.message);
+        return;
+    }
+
+    await checkAdmin();
+}
+
+async function checkAdmin() {
+    const { data: { user } } = await supabaseClient.auth.getUser();
+
+    if (!user) {
+        message("ログインしてください。");
+        return;
+    }
+
+    const { data, error } = await supabaseClient.rpc("is_admin");
+
+    if (error || data !== true) {
+        await supabaseClient.auth.signOut();
+        message("管理者権限がありません。");
+        return;
+    }
+
+    document.getElementById("loginPanel").style.display = "none";
+    document.getElementById("editor").style.display = "block";
+
+    message("管理者としてログインしました。");
+
+    await loadDesign();
+}
+
+async function loadDesign() {
+    const { data, error } = await supabaseClient
+        .from("site_settings")
+        .select("setting_value")
+        .eq("setting_key", "theme")
+        .maybeSingle();
+
+    if (error) {
+        message("設定読み込みエラー: " + error.message);
+        return;
+    }
+
+    const design = {
+        ...defaults,
+        ...(data?.setting_value || {})
+    };
+
+    for (const key of Object.keys(defaults)) {
+        document.getElementById(key).value = design[key];
+    }
+}
+
+async function saveDesign() {
+    const design = {};
+
+    for (const key of Object.keys(defaults)) {
+        design[key] = document.getElementById(key).value.trim();
+    }
+
+    if (!design.siteTitle || !design.subtitle) {
+        message("サイト名とサブタイトルを入力してください。");
+        return;
+    }
+
+    message("保存中...");
+
+    const { error } = await supabaseClient
+        .from("site_settings")
+        .upsert({
+            setting_key: "theme",
+            setting_value: design,
+            updated_at: new Date().toISOString()
+        }, {
+            onConflict: "setting_key"
+        });
+
+    if (error) {
+        message("保存エラー: " + error.message);
+        return;
+    }
+
+    message("保存しました！掲示板を再読み込みすると反映されます。");
+}
+
+async function logout() {
+    await supabaseClient.auth.signOut();
+
+    document.getElementById("editor").style.display = "none";
+    document.getElementById("loginPanel").style.display = "block";
+
+    message("ログアウトしました。");
+}
+
+async function checkExistingSession() {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+
+    if (session) {
+        await checkAdmin();
+    }
+}
+
+checkExistingSession();
+
+function togglePassword() {
+    const password = document.getElementById("password");
+
+    if (password.type === "password") {
+        password.type = "text";
+    } else {
+        password.type = "password";
+    }
+}
+</script>
+</body>
+</html>
