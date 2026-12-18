@@ -1,158 +1,804 @@
-
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>裏ネットの雑談所</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>裏ネットの雑談所</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-    <style>
-        body {
-            background-color: #07152E;
-            color: #E2EAFB;
-            font-family: sans-serif;
-            margin: 0;
-            padding: 20px;
-        }
+<style>
+:root {
+    --bg: #07152E;
+    --panel: #102344;
+    --accent: #65A5FF;
+    --text: #E2EAFB;
+    --muted: #91A8CC;
+    --border: #263B60;
+    --input-bg: #07152E;
+    --button: #2563EB;
+    --button-hover: #3B82F6;
+}
+* { box-sizing: border-box; }
 
-        header {
-            text-align: center;
-            padding: 30px 10px;
-            border-bottom: 1px solid #263B60;
-        }
+body {
+    margin: 0;
+    padding: 16px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: sans-serif;
+}
 
-        h1 {
-            color: #65A5FF;
-            font-size: 30px;
-        }
+header {
+    text-align: center;
+    padding: 20px 10px;
+    border-bottom: 1px solid #263B60;
+}
 
-        .subtitle {
-            color: #91A8CC;
-            font-size: 13px;
-        }
+h1 { color: var(--accent); }
+.subtitle { color: var(--muted); font-size: 13px; }
 
-        main {
-            max-width: 700px;
-            margin: 30px auto;
-        }
+main {
+    max-width: 750px;
+    margin: 25px auto;
+}
 
-        .panel {
-            background: #102344;
-            padding: 20px;
-            border-radius: 10px;
-            margin-bottom: 25px;
-        }
+.panel {
+    background: var(--panel);
+    padding: 18px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
 
-        input, textarea {
-            box-sizing: border-box;
-            width: 100%;
-            padding: 12px;
-            margin: 8px 0 15px;
-            background: #07152E;
-            border: 1px solid #263B60;
-            border-radius: 6px;
-            color: white;
-        }
+input, textarea {
+    width: 100%;
+    padding: 13px;
+    margin: 8px 0 12px;
+    background: var(--input-bg);
+    border: 1px solid #345078;
+    border-radius: 8px;
+    color: white;
+    font-size: 15px;
+}
 
-        textarea {
-            height: 100px;
-            resize: vertical;
-        }
+textarea {
+    min-height: 150px;
+    resize: vertical;
+    line-height: 1.6;
+}
 
-        button {
-            width: 100%;
-            padding: 13px;
-            background: #2563EB;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 16px;
-        }
+button {
+    padding: 12px 16px;
+    background: var(--button);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+}
 
-        button:hover {
-            background: #3B82F6;
-        }
+button:hover { background: var(--button-hover); }
 
-        .post {
-            background: #102344;
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 12px;
-        }
+.board, .thread {
+    background: var(--panel);
+    padding: 16px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+}
 
-        .post-name {
-            color: #7EAFFF;
-            font-size: 13px;
-            margin-bottom: 10px;
-        }
+.board:hover, .thread:hover {
+    border-color: var(--accent);
+}
 
-        .post-content {
-            white-space: pre-wrap;
-            overflow-wrap: anywhere;
-        }
-    </style>
+.thread {
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.thread:hover {
+    transform: translateY(-1px);
+}
+
+.thread-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin-bottom: 10px;
+}
+
+.thread-preview {
+    margin-top: 10px;
+    padding: 11px 12px;
+    background: #0A1B36;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+}
+
+.thread-preview-label {
+    color: var(--muted);
+    font-size: 11px;
+    margin-bottom: 5px;
+}
+
+.thread-preview-text {
+    color: #C5D5EF;
+    font-size: 13px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+}
+
+.thread-latest {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #263B60;
+}
+
+.thread-empty {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 10px;
+}
+
+.board-name, .thread-title {
+    color: #7EAFFF;
+    font-weight: bold;
+    margin-bottom: 7px;
+}
+
+.muted {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.hidden { display: none !important; }
+
+#message {
+    margin-top: 15px;
+    color: var(--muted);
+}
+
+.post {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 16px;
+    margin-bottom: 12px;
+}
+
+.post-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.post-name {
+    color: #7EAFFF;
+    font-weight: bold;
+}
+
+.post-body {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.7;
+}
+
+.reply-button {
+    margin-top: 12px;
+    padding: 7px 12px;
+    background: #19365D;
+    color: #A9CCFF;
+}
+
+.composer {
+    background: var(--panel);
+    border: 1px solid #345078;
+    border-radius: 12px;
+    padding: 16px;
+    margin: 20px 0;
+}
+
+.composer textarea {
+    min-height: 180px;
+    margin-bottom: 10px;
+}
+
+.composer-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.send-button {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    font-size: 27px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.reply-notice {
+    color: #91C5FF;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+@media (max-width: 500px) {
+    body { padding: 10px; }
+    header { padding: 15px 5px; }
+    .composer { padding: 12px; }
+    .composer textarea { min-height: 160px; }
+}
+</style>
 </head>
 
 <body>
 
 <header>
-    <h1>裏ネットの雑談所</h1>
-    <p class="subtitle">WELCOME TO THE UNDERGROUND TALK SPACE.</p>
+    <h1 id="siteTitle">裏ネットの雑談所</h1>
+    <p class="subtitle" id="siteSubtitle">
+        UNDERGROUND TALK SPACE
+    </p>
     <p>登録不要・匿名自由参加</p>
 </header>
 
 <main>
 
-    <section class="panel">
-        <h2>匿名で自由に語ろう。</h2>
+<section id="boardPage">
+    <h2>掲示板一覧</h2>
+    <div id="boards"></div>
+</section>
 
-        <input type="text" id="name" placeholder="名前（省略すると名無しさん）">
+<section id="threadPage" class="hidden">
+    <button onclick="showBoards()">← 掲示板一覧へ</button>
 
-        <textarea id="message" placeholder="何でも自由に書いてください..."></textarea>
+    <h2 id="boardTitle"></h2>
 
-        <button onclick="postMessage()">投稿する</button>
-    </section>
+    <div class="panel">
+        <h3>新しいスレッドを作成</h3>
 
-    <h2>最新の投稿</h2>
+        <input id="threadName" maxlength="30"
+            placeholder="名前（空白可）">
 
+        <input id="threadTitle" maxlength="100"
+            placeholder="スレッドタイトル">
+
+        <button onclick="createThread()">スレッドを作成</button>
+    </div>
+
+    <h2>スレッド一覧</h2>
+    <div id="threads"></div>
+</section>
+
+<section id="postPage" class="hidden">
+    <button onclick="backToThreads()">← スレッド一覧へ</button>
+
+    <h2 id="currentThreadTitle"></h2>
+
+    <div class="composer">
+        <input id="postName" maxlength="30"
+            placeholder="名前（空白可）">
+
+        <div id="replyNotice" class="reply-notice hidden"></div>
+
+        <textarea id="postBody"
+            maxlength="5000"
+            placeholder="コメントを入力してください..."></textarea>
+
+        <div class="composer-bottom">
+            <span class="muted">最大5000文字</span>
+
+            <button class="send-button"
+                onclick="createPost()"
+                aria-label="投稿する"
+                title="投稿する">➤</button>
+        </div>
+    </div>
+
+    <h2>投稿一覧</h2>
     <div id="posts"></div>
+</section>
+
+<p id="message"></p>
 
 </main>
 
 <script>
-    function postMessage() {
-        const nameInput = document.getElementById("name");
-        const messageInput = document.getElementById("message");
+const SUPABASE_URL =
+    "https://opvgbyzhsomlxicfclqh.supabase.co";
 
-        const name = nameInput.value.trim() || "名無しさん";
-        const message = messageInput.value.trim();
+// 自分のPublishable keyを設定
+const SUPABASE_KEY = "sb_publishable_Q9SLGlC-M6fpNnpBhWuYaA_dhvztAuG";
 
-        if (message === "") {
-            alert("メッセージを入力してください！");
-            return;
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+async function loadDesign() {
+    const { data, error } = await supabaseClient
+        .from("site_settings")
+        .select("setting_value")
+        .eq("setting_key", "theme")
+        .maybeSingle();
+
+    if (error) {
+        console.error("デザイン設定の読み込みエラー:", error);
+        return;
+    }
+
+    if (!data || !data.setting_value) return;
+
+    const design = data.setting_value;
+    const root = document.documentElement;
+
+    root.style.setProperty("--bg", design.backgroundColor || "#07152E");
+    root.style.setProperty("--panel", design.panelColor || "#102344");
+    root.style.setProperty("--accent", design.accentColor || "#65A5FF");
+    root.style.setProperty("--text", design.textColor || "#E2EAFB");
+    root.style.setProperty("--muted", design.mutedColor || "#91A8CC");
+
+    if (design.siteTitle) {
+        document.getElementById("siteTitle").textContent = design.siteTitle;
+        document.title = design.siteTitle;
+    }
+
+    if (design.subtitle) {
+        document.getElementById("siteSubtitle").textContent = design.subtitle;
+    }
+}
+
+let selectedBoard = null;
+let selectedThread = null;
+let replyTarget = null;
+
+function showMessage(message) {
+    document.getElementById("message").textContent = message;
+}
+
+async function loadBoards() {
+    const area = document.getElementById("boards");
+    area.textContent = "読み込み中...";
+
+    const { data, error } = await supabaseClient
+        .from("boards")
+        .select("*")
+        .order("id");
+
+    if (error) {
+        area.textContent = "掲示板の読み込みに失敗しました。";
+        console.error(error);
+        return;
+    }
+
+    area.innerHTML = "";
+
+    data.forEach(board => {
+        const item = document.createElement("div");
+        item.className = "board";
+
+        const name = document.createElement("div");
+        name.className = "board-name";
+        name.textContent = board.name;
+
+        const description = document.createElement("div");
+        description.className = "muted";
+        description.textContent = board.description || "";
+
+        item.append(name, description);
+        item.addEventListener("click", () => openBoard(board));
+
+        area.appendChild(item);
+    });
+}
+
+function openBoard(board) {
+    selectedBoard = board;
+
+    document.getElementById("boardPage").classList.add("hidden");
+    document.getElementById("threadPage").classList.remove("hidden");
+    document.getElementById("postPage").classList.add("hidden");
+
+    document.getElementById("boardTitle").textContent = board.name;
+
+    showMessage("");
+    loadThreads();
+}
+
+function showBoards() {
+    selectedBoard = null;
+    selectedThread = null;
+
+    document.getElementById("threadPage").classList.add("hidden");
+    document.getElementById("postPage").classList.add("hidden");
+    document.getElementById("boardPage").classList.remove("hidden");
+
+    showMessage("");
+}
+
+async function loadThreads() {
+    const area = document.getElementById("threads");
+    area.textContent = "読み込み中...";
+
+    // この掲示板のスレッドを取得
+    const { data: threads, error: threadError } = await supabaseClient
+        .from("threads")
+        .select("*")
+        .eq("board_id", selectedBoard.id)
+        .eq("is_hidden", false)
+        .order("created_at", { ascending: false });
+
+    if (threadError) {
+        area.textContent = "スレッドを読み込めませんでした。";
+        console.error(threadError);
+        return;
+    }
+
+    area.innerHTML = "";
+
+    if (!threads || threads.length === 0) {
+        area.textContent = "まだスレッドはありません。";
+        return;
+    }
+
+    // 各スレッドの投稿をまとめて取得
+    const threadIds = threads.map(thread => thread.id);
+
+    const { data: posts, error: postError } = await supabaseClient
+        .from("posts")
+        .select("id, thread_id, name, body, created_at")
+        .in("thread_id", threadIds)
+        .eq("is_hidden", false)
+        .order("created_at", { ascending: true });
+
+    if (postError) {
+        area.textContent = "投稿プレビューを読み込めませんでした。";
+        console.error(postError);
+        return;
+    }
+
+    // 投稿をスレッドごとに整理
+    const postsByThread = {};
+
+    (posts || []).forEach(post => {
+        if (!postsByThread[post.thread_id]) {
+            postsByThread[post.thread_id] = [];
         }
 
-        const post = document.createElement("div");
-        post.className = "post";
+        postsByThread[post.thread_id].push(post);
+    });
 
-        const postName = document.createElement("div");
-        postName.className = "post-name";
-        postName.textContent = name;
+    // 最終投稿日時が新しいスレッドを上にする
+    const sortedThreads = [...threads].sort((a, b) => {
+        const aPosts = postsByThread[a.id] || [];
+        const bPosts = postsByThread[b.id] || [];
 
-        const postContent = document.createElement("div");
-        postContent.className = "post-content";
-        postContent.textContent = message;
+        const aLast = aPosts.length
+            ? new Date(aPosts[aPosts.length - 1].created_at).getTime()
+            : new Date(a.created_at).getTime();
 
-        post.appendChild(postName);
-        post.appendChild(postContent);
+        const bLast = bPosts.length
+            ? new Date(bPosts[bPosts.length - 1].created_at).getTime()
+            : new Date(b.created_at).getTime();
 
-        document.getElementById("posts").prepend(post);
+        return bLast - aLast;
+    });
 
-        nameInput.value = "";
-        messageInput.value = "";
+    sortedThreads.forEach(thread => {
+        const threadPosts = postsByThread[thread.id] || [];
+
+        const latestPost = threadPosts.length
+            ? threadPosts[threadPosts.length - 1]
+            : null;
+
+        const item = document.createElement("div");
+        item.className = "thread";
+
+        // スレッドタイトル
+        const title = document.createElement("div");
+        title.className = "thread-title";
+        title.textContent = thread.title;
+
+        // 投稿者・投稿数・最終更新
+        const meta = document.createElement("div");
+        meta.className = "thread-meta";
+
+        const name = document.createElement("span");
+        name.className = "muted";
+        name.textContent = thread.name || "名無しさん";
+
+        const count = document.createElement("span");
+        count.className = "muted";
+        count.textContent = "投稿数：" + threadPosts.length;
+
+        const updated = document.createElement("span");
+        updated.className = "muted";
+        updated.textContent = "最終更新：" + formatTimeAgo(
+            latestPost ? latestPost.created_at : thread.created_at
+        );
+
+        meta.append(name, count, updated);
+        item.append(title, meta);
+
+        if (threadPosts.length > 0) {
+
+            // 最初の投稿のプレビュー
+            const firstPreview = document.createElement("div");
+            firstPreview.className = "thread-preview";
+
+            const firstLabel = document.createElement("div");
+            firstLabel.className = "thread-preview-label";
+            firstLabel.textContent = "最初の投稿";
+
+            const firstText = document.createElement("div");
+            firstText.className = "thread-preview-text";
+            firstText.textContent = threadPosts[0].body || "";
+
+            firstPreview.append(firstLabel, firstText);
+            item.appendChild(firstPreview);
+
+            // 最近の投稿を最大2件表示
+            const latestPosts = threadPosts.slice(-2);
+
+            const latestPreview = document.createElement("div");
+            latestPreview.className = "thread-preview";
+
+            const latestLabel = document.createElement("div");
+            latestLabel.className = "thread-preview-label";
+            latestLabel.textContent = "最近の会話";
+
+            latestPreview.appendChild(latestLabel);
+
+            latestPosts.forEach(post => {
+                const line = document.createElement("div");
+                line.className = "thread-preview-text thread-latest";
+
+                line.textContent =
+                    (post.name || "名無しさん") + "：" + (post.body || "");
+
+                latestPreview.appendChild(line);
+            });
+
+            item.appendChild(latestPreview);
+
+        } else {
+            const empty = document.createElement("div");
+            empty.className = "thread-empty";
+            empty.textContent = "まだ投稿はありません。";
+
+            item.appendChild(empty);
+        }
+
+        item.addEventListener("click", () => openThread(thread));
+
+        area.appendChild(item);
+    });
+}
+
+// 経過時間を表示
+function formatTimeAgo(dateString) {
+    const date = new Date(dateString);
+    const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+
+    if (Number.isNaN(seconds) || seconds < 0) return "日時不明";
+    if (seconds < 60) return "たった今";
+    if (seconds < 3600) return Math.floor(seconds / 60) + "分前";
+    if (seconds < 86400) return Math.floor(seconds / 3600) + "時間前";
+    if (seconds < 604800) return Math.floor(seconds / 86400) + "日前";
+
+    return date.toLocaleDateString("ja-JP", {
+        year: "numeric",
+        month: "numeric",
+        day: "numeric"
+    });
+}
+
+async function createThread() {
+    if (!selectedBoard) return;
+
+    const titleInput = document.getElementById("threadTitle");
+    const nameInput = document.getElementById("threadName");
+
+    const title = titleInput.value.trim();
+    const name = nameInput.value.trim() || "名無しさん";
+
+    if (!title) {
+        alert("スレッドタイトルを入力してください。");
+        return;
     }
+
+    const { error } = await supabaseClient
+        .from("threads")
+        .insert({
+            title: title,
+            name: name,
+            board_id: selectedBoard.id
+        });
+
+    if (error) {
+        console.error(error);
+        alert("スレッド作成に失敗しました。");
+        return;
+    }
+
+    titleInput.value = "";
+    nameInput.value = "";
+
+    showMessage("スレッドを作成しました！");
+    await loadThreads();
+}
+
+function openThread(thread) {
+    selectedThread = thread;
+    replyTarget = null;
+
+    document.getElementById("threadPage").classList.add("hidden");
+    document.getElementById("postPage").classList.remove("hidden");
+
+    document.getElementById("currentThreadTitle").textContent =
+        thread.title;
+
+    document.getElementById("postBody").value = "";
+    updateReplyNotice();
+
+    showMessage("");
+    loadPosts();
+}
+
+function backToThreads() {
+    selectedThread = null;
+    replyTarget = null;
+
+    document.getElementById("postPage").classList.add("hidden");
+    document.getElementById("threadPage").classList.remove("hidden");
+
+    showMessage("");
+    loadThreads();
+}
+
+async function loadPosts() {
+    const area = document.getElementById("posts");
+    area.textContent = "投稿を読み込み中...";
+
+    const { data, error } = await supabaseClient
+        .from("posts")
+        .select("*")
+        .eq("thread_id", selectedThread.id)
+        .eq("is_hidden", false)
+        .order("created_at", { ascending: true });
+
+    if (error) {
+        area.textContent = "投稿を読み込めませんでした。";
+        console.error(error);
+        return;
+    }
+
+    area.innerHTML = "";
+
+    if (data.length === 0) {
+        area.textContent = "まだ投稿はありません。最初のコメントを書いてみよう！";
+        return;
+    }
+
+    data.forEach(post => {
+        const item = document.createElement("div");
+        item.className = "post";
+
+        const header = document.createElement("div");
+        header.className = "post-header";
+
+        const name = document.createElement("div");
+        name.className = "post-name";
+        name.textContent = post.name || "名無しさん";
+
+        const number = document.createElement("div");
+        number.className = "muted";
+        number.textContent = "#" + post.id;
+
+        header.append(name, number);
+
+        const body = document.createElement("div");
+        body.className = "post-body";
+        body.textContent = post.body;
+
+        const replyButton = document.createElement("button");
+        replyButton.className = "reply-button";
+        replyButton.textContent = "↩ 返信";
+
+        replyButton.addEventListener("click", () => {
+            setReplyTarget(post);
+        });
+
+        item.append(header, body, replyButton);
+        area.appendChild(item);
+    });
+}
+
+function setReplyTarget(post) {
+    replyTarget = post;
+    updateReplyNotice();
+
+    document.getElementById("postBody").focus();
+
+    document.querySelector(".composer").scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+    });
+}
+
+function updateReplyNotice() {
+    const notice = document.getElementById("replyNotice");
+
+    if (replyTarget) {
+        notice.textContent =
+            "投稿 #" + replyTarget.id + " への返信中　（取り消す）";
+
+        notice.classList.remove("hidden");
+        notice.style.cursor = "pointer";
+
+        notice.onclick = () => {
+            replyTarget = null;
+            updateReplyNotice();
+        };
+
+    } else {
+        notice.textContent = "";
+        notice.classList.add("hidden");
+        notice.onclick = null;
+    }
+}
+
+async function createPost() {
+    if (!selectedThread) return;
+
+    const bodyInput = document.getElementById("postBody");
+    const nameInput = document.getElementById("postName");
+
+    const body = bodyInput.value.trim();
+    const name = nameInput.value.trim() || "名無しさん";
+
+    if (!body) {
+        alert("コメントを入力してください。");
+        return;
+    }
+
+    const postData = {
+        thread_id: selectedThread.id,
+        parent_post_id: replyTarget ? replyTarget.id : null,
+        name: name,
+        body: body
+    };
+
+    const { error } = await supabaseClient
+        .from("posts")
+        .insert(postData);
+
+    if (error) {
+        console.error(error);
+        alert("投稿に失敗しました。");
+        return;
+    }
+
+    bodyInput.value = "";
+    replyTarget = null;
+    updateReplyNotice();
+
+    showMessage("投稿しました！");
+    await loadPosts();
+}
+
+loadDesign();
+loadBoards();
 </script>
 
 </body>
